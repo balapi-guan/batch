@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>微风企 批量生成 · 远程版预览</title>
+  <style>
+    :root {
+      --navy: #1B365D;
+      --ink: #1F2933;
+      --muted: #5B6775;
+      --line: #D7DEE8;
+      --bg: #F4F6F8;
+      --paper: #FFFFFF;
+      --amber: #C47B12;
+      --ok: #0F7B4C;
+      --bad: #9B1C1C;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Arial, Helvetica, sans-serif; letter-spacing: 0; }
+    body { min-height: 100vh; }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 28px 14px;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #D7DEE8; }
+    main { padding: 20px 28px 40px; max-width: 1100px; }
+    .switch { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 18px; border: 1px solid var(--navy); width: fit-content; max-width: 100%; }
+    .switch button {
+      appearance: none;
+      border: 0;
+      background: var(--paper);
+      color: var(--navy);
+      padding: 10px 18px;
+      font: 14px/1 Arial, Helvetica, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .switch button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+    .subswitch { margin-top: -8px; }
+    .subswitch[hidden] { display: none; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .file {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+    }
+    .file input { font: 13px Arial, Helvetica, sans-serif; }
+    button.cmd {
+      appearance: none;
+      border: 0;
+      background: var(--navy);
+      color: #fff;
+      padding: 9px 14px;
+      font: 14px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.cmd:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.ghost {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 9px 14px;
+      font: 14px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+    }
+    .hint { color: var(--muted); font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; background: var(--paper); }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: middle; font-size: 13px; }
+    th { background: var(--navy); color: #fff; font-weight: 700; }
+    td.miss { color: var(--bad); font-weight: 700; }
+    .qrbox { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .qrbox img { width: 36px; height: 36px; object-fit: cover; background: #fff; border: 1px solid var(--line); }
+    .qrbox img.avatar { border-radius: 50%; }
+    .photo-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .photo-slot .replace {
+      font-size: 12px;
+      color: var(--navy);
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      padding: 3px 6px;
+    }
+    .photo-slot .replace input { display: none; }
+    .story { max-width: 420px; white-space: pre-wrap; }
+    .log {
+      margin-top: 16px;
+      background: #111827;
+      color: #E5E7EB;
+      padding: 12px 14px;
+      min-height: 120px;
+      white-space: pre-wrap;
+      font: 12px/1.5 Consolas, "Courier New", monospace;
+    }
+    .status { font-weight: 700; }
+    .status.ok { color: var(--ok); }
+    .status.bad { color: var(--bad); }
+    .progress { margin: 0 0 12px; background: var(--paper); border: 1px solid var(--line); padding: 8px 12px; }
+    svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>微风企 批量生成</h1>
+    <p>先输入口令，再导入表格。生成仍在这台电脑的 Illustrator 上完成，成品下载到浏览器的下载文件夹。</p>
+  </header>
+  <main>
+    <div class="switch" role="tablist">
+      <button id="btn-card" aria-pressed="true" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 10h6M7 14h4"/></svg>
+        名片
+      </button>
+      <button id="btn-desk" aria-pressed="false" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 18V8l8-4 8 4v10"/><path d="M8 18v-6h8v6"/></svg>
+        工位牌
+      </button>
+      <button id="btn-star" aria-pressed="false" type="button">
+        <svg viewBox="0 0 24 24"><polygon points="12,3 14.5,9 21,9.5 16,14 17.5,21 12,17.5 6.5,21 8,14 3,9.5 9.5,9"/></svg>
+        优秀事例
+      </button>
+      <button id="btn-heat" aria-pressed="false" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><path d="M6 20c1.5-3 4-4 6-4s4.5 1 6 4"/></svg>
+        工时热力
+      </button>
+    </div>
+    <div class="switch subswitch" id="card-variant" role="group" aria-label="名片版本">
+      <button id="btn-card-single" aria-pressed="true" type="button">单公司</button>
+      <button id="btn-card-dual" aria-pressed="false" type="button">双公司</button>
+    </div>
+    <div class="row" id="login-row">
+      <label class="file">口令
+        <input id="password" type="password" autocomplete="current-password" />
+      </label>
+      <button class="cmd" id="login" type="button">验证口令</button>
+      <span class="hint" id="login-state">未验证。没有口令不能读取表格或生成。</span>
+    </div>
+    <div class="row">
+      <label class="file">
+        表格
+        <input id="file" type="file" accept=".xlsx,.xlsm" disabled />
+      </label>
+      <button class="cmd" id="run" type="button" disabled>
+        <svg viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>
+        开始生成
+      </button>
+      <button class="ghost" id="download" type="button" disabled>下载本次成品</button>
+      <span class="hint" id="hint">当前：名片。请选择「名片信息收集表」。</span>
+    </div>
+    <div class="progress" id="progress">尚未提交生成任务。</div>
+    <div id="summary" class="hint">尚未导入表格。</div>
+    <div style="overflow:auto; margin-top:10px;">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="log" id="log">等待任务。</div>
+  </main>
+  <script src="config.js"></script>
+  <script>
+    const KINDS = {
+      card: {
+        hint: "当前：名片 · 单公司。请选择「名片信息收集表」。",
+        headers: ["姓名", "岗位", "电话1", "电话2", "邮箱", "地址", "二维码", "输出"],
+        summary: "人",
+      },
+      desk: {
+        hint: "当前：工位牌。请选择「工位牌信息收集表」。职位里的 / 会分成两行，7个字及以内不要加斜杠。",
+        headers: ["中文名", "英文名", "职位", "部门", "输出"],
+        summary: "人",
+      },
+      star: {
+        hint: "当前：优秀事例。请选择「优秀事例信息收集表」。人数以填写的姓名为准。Excel 图可能被压缩，可在预览里换原图。",
+        headers: ["类型", "姓名", "头像", "事例", "输出"],
+        summary: "条事例",
+      },
+      heat: {
+        hint: "当前：工时热力。请选择「工时热力信息收集表」。Excel 图可能被压缩，可在预览里换原图。",
+        headers: ["姓名", "头像", "输出"],
+        summary: "人",
+      },
+    };
+    const state = { kind: "card", cardVariant: "single", rows: [], file: null, photoFiles: {}, jobId: "", busy: false, pollTimer: 0, lastMessage: "" };
+    const $ = (id) => document.getElementById(id);
+    const logBox = $("log");
+
+    function api(path) {
+      const base = String(window.BATCH_API_BASE || "").replace(/\/$/, "");
+      return base + path;
+    }
+
+    function log(msg) {
+      const t = new Date().toLocaleTimeString();
+      logBox.textContent += "\n[" + t + "] " + msg;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function cardHint() {
+      return state.cardVariant === "dual"
+        ? "当前：名片 · 双公司。请选择「名片信息收集表」。"
+        : "当前：名片 · 单公司。请选择「名片信息收集表」。";
+    }
+
+    function syncCardVariant() {
+      const box = $("card-variant");
+      if (box) box.hidden = state.kind !== "card";
+      $("btn-card-single").setAttribute("aria-pressed", state.cardVariant === "single" ? "true" : "false");
+      $("btn-card-dual").setAttribute("aria-pressed", state.cardVariant === "dual" ? "true" : "false");
+    }
+
+    function setCardVariant(variant) {
+      state.cardVariant = variant === "dual" ? "dual" : "single";
+      syncCardVariant();
+      if (state.kind === "card") $("hint").textContent = cardHint();
+    }
+
+    function authHeaders(extra) {
+      const headers = extra || {};
+      const token = sessionStorage.getItem("batchToken") || "";
+      if (token) headers.Authorization = "Bearer " + token;
+      return headers;
+    }
+
+    function jobHeaders(extra) {
+      const headers = authHeaders(extra);
+      headers["X-Job-Kind"] = state.kind;
+      if (state.kind === "card") headers["X-Card-Variant"] = state.cardVariant;
+      return headers;
+    }
+
+    function setAuthed(ok) {
+      state.authed = !!ok;
+      $("file").disabled = !state.authed;
+      $("login-state").textContent = state.authed
+        ? "口令已通过，可以导入表格。"
+        : "未验证。没有口令不能读取表格或生成。";
+      if (!state.authed) $("run").disabled = true;
+    }
+
+    async function login() {
+      const password = ($("password").value || "").trim();
+      if (!password) {
+        log("请输入口令。");
+        return;
+      }
+      try {
+        const res = await fetch(api("/api/login"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: password }),
+        });
+        const data = await res.json();
+        if (!data.ok || !data.token) {
+          sessionStorage.removeItem("batchToken");
+          setAuthed(false);
+          log("口令未通过：" + (data.error || "请重试"));
+          return;
+        }
+        sessionStorage.setItem("batchToken", data.token);
+        $("password").value = "";
+        setAuthed(true);
+        log("口令已通过。");
+      } catch (err) {
+        log("口令验证失败：" + err);
+      }
+    }
+
+    function setKind(kind) {
+      state.kind = kind;
+      ["card", "desk", "star", "heat"].forEach((k) => {
+        const el = $("btn-" + k);
+        if (el) el.setAttribute("aria-pressed", k === kind ? "true" : "false");
+      });
+      syncCardVariant();
+      $("hint").textContent = kind === "card" ? cardHint() : KINDS[kind].hint;
+      state.rows = [];
+      state.photoFiles = {};
+      $("tbody").innerHTML = "";
+      $("thead").innerHTML = "";
+      $("summary").textContent = "尚未导入表格。";
+      $("run").disabled = true;
+      if (state.file) parseFile(state.file);
+    }
+
+    function esc(text) {
+      return String(text == null ? "" : text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+
+    function deskTitleCell(title) {
+      const raw = String(title || "");
+      const half = raw.indexOf("/");
+      const full = raw.indexOf("／");
+      let at = -1;
+      if (half >= 0 && (full < 0 || half <= full)) at = half;
+      else if (full >= 0) at = full;
+      if (at < 0) return esc(raw);
+      const left = raw.slice(0, at).trim();
+      const right = raw.slice(at + 1).trim();
+      if (!left || !right) return esc(left || right);
+      return esc(left) + "<br>" + esc(right);
+    }
+    function qrCell(row) {
+      if (row.qrThumb) {
+        const label = row.qrLabel || "已粘贴图片";
+        return "<div class='qrbox'><img src='" + row.qrThumb + "' alt='' /><span>" + esc(label) + "</span></div>";
+      }
+      if (row.qrLabel) return esc(row.qrLabel);
+      return "";
+    }
+
+    function photoSlot(rowIndex, idx, thumb, name, missing) {
+      const key = rowIndex + "-" + idx;
+      const img = thumb ? "<img class='avatar' src='" + thumb + "' alt='' />" : "";
+      const miss = (!thumb && (missing || name)) ? "<span class='miss'>未提供</span>" : "";
+      return "<div class='photo-slot'>" + img + miss +
+        "<label class='replace'>换原图<input type='file' accept='image/*' data-key='" + key + "' /></label></div>";
+    }
+
+    function photosCell(row, rowIndex) {
+      if (state.kind === "star") {
+        const thumbs = row.photoThumbs || [];
+        const names = row.names || [];
+        const photos = row.photos || [];
+        const n = Math.max(names.length, thumbs.length, photos.length, row.people || 0);
+        let html = "<div class='qrbox'>";
+        for (let i = 0; i < n; i++) {
+          if (!names[i] && !thumbs[i] && !photos[i]) continue;
+          html += photoSlot(rowIndex, i, thumbs[i], names[i], !!(names[i] && !photos[i]));
+        }
+        html += "</div>";
+        return html;
+      }
+      return "<div class='qrbox'>" + photoSlot(rowIndex, 0, row.photoThumb, row.name, !row.photoPath) +
+        "<span>" + esc(row.photoLabel || "") + "</span></div>";
+    }
+
+    function rowCells(row, rowIndex) {
+      if (state.kind === "card") {
+        return [row.name, row.title, row.phone, row.phone2, row.email, row.address, qrCell(row), row.outputName || row.name];
+      }
+      if (state.kind === "desk") {
+return [row.zhName, row.enName, deskTitleCell(row.title), row.dept, row.outputName || row.zhName];
+      }
+      if (state.kind === "star") {
+        const names = (row.names || []).filter(Boolean).join("、");
+        const story = row.story ? "<div class='story'>" + esc(row.story) + "</div>" : "";
+        return [row.caseType, names, photosCell(row, rowIndex), story, row.outputFile || "合并为一个 AI"];
+      }
+      return [row.name, photosCell(row, rowIndex), row.outputFile || "合并为一个 AI"];
+    }
+
+    function isMiss(row, i, body) {
+      if (state.kind === "card") {
+        if (i === 1 && !row.title) return true;
+        if (i === 5 && !row.qrPath) return true;
+        return false;
+      }
+      if (state.kind === "desk") return i < 4 && !body;
+      if (state.kind === "star") {
+        if (i === 1 && !(row.names || []).filter(Boolean).length) return true;
+        if (i === 2 && (row.photos || []).some((p, idx) => (row.names || [])[idx] && !p)) return true;
+        if (i === 3 && !row.story) return true;
+        return false;
+      }
+      if (i === 0 && !row.name) return true;
+      if (i === 1 && !row.photoPath) return true;
+      return false;
+    }
+
+    function render(rows) {
+      const cfg = KINDS[state.kind];
+      $("thead").innerHTML = "<tr>" + cfg.headers.map((h) => "<th>" + h + "</th>").join("") + "</tr>";
+      $("tbody").innerHTML = rows.map((row, idx) => {
+        const cells = rowCells(row, idx);
+        return "<tr>" + cells.map((c, i) => {
+          const miss = isMiss(row, i, c);
+          const body = c || (miss ? "未提供" : "空，将沿用模板");
+          return "<td class='" + (miss ? "miss" : "") + "'>" + body + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+      const extra = (state.kind === "star" || state.kind === "heat")
+        ? " 将合并成 <span class='status ok'>1</span> 个 AI 文件。"
+        : "";
+      $("summary").innerHTML = "可生成 <span class='status ok'>" + rows.length + "</span> " + cfg.summary + "。灰色示例行已自动跳过。" + extra;
+      $("run").disabled = state.busy || rows.length === 0;
+    }
+
+    async function parseFile(file) {
+      log("正在读取 " + file.name);
+      const res = await fetch(api("/api/parse"), {
+        method: "POST",
+        headers: jobHeaders({ "Content-Type": "application/octet-stream" }),
+        body: await file.arrayBuffer(),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        $("summary").innerHTML = "<span class='status bad'>" + esc(data.error) + "</span>";
+        $("run").disabled = true;
+        log("读取失败：" + data.error);
+        return;
+      }
+      state.photoFiles = {};
+      state.rows = data.rows;
+      render(data.rows);
+      log("读取完成，" + data.count + " " + KINDS[state.kind].summary + "。");
+      if (state.kind === "card") {
+        const missingQr = (data.rows || []).filter((r) => !r.qrPath);
+        if (missingQr.length) log("有 " + missingQr.length + " 人未识别到二维码，请确认图片左上角落在该行「二维码」列。");
+      }
+      if (state.kind === "star") {
+        (data.rows || []).forEach((r) => {
+          if (r.peopleNote) log(r.peopleNote);
+        });
+        const missing = (data.rows || []).filter((r) => (r.photos || []).some((p, i) => (r.names || [])[i] && !p));
+        if (missing.length) log("有 " + missing.length + " 条事例头像不完整，请把头像贴进对应「头像1/2/3」列。");
+      }
+      if (state.kind === "heat") {
+        const missing = (data.rows || []).filter((r) => !r.photoPath);
+        if (missing.length) log("有 " + missing.length + " 人未识别到头像，请把图片贴进该行「头像」列。");
+      }
+    }
+
+    $("btn-card-single").onclick = () => setCardVariant("single");
+    $("btn-card-dual").onclick = () => setCardVariant("dual");
+    $("btn-card").onclick = () => setKind("card");
+    $("btn-desk").onclick = () => setKind("desk");
+    $("btn-star").onclick = () => setKind("star");
+    $("btn-heat").onclick = () => setKind("heat");
+    $("file").onchange = (e) => {
+      state.file = e.target.files[0] || null;
+      if (state.file) parseFile(state.file);
+    };
+    function setProgress(text) {
+      $("progress").textContent = text;
+    }
+
+    function stopPoll() {
+      if (state.pollTimer) {
+        clearTimeout(state.pollTimer);
+        state.pollTimer = 0;
+      }
+    }
+
+    async function pollJob(jobId) {
+      if (state.jobId !== jobId) return;
+      try {
+        const res = await fetch(api("/api/jobs/" + encodeURIComponent(jobId)), { headers: authHeaders() });
+        const data = await res.json();
+        if (!data.ok) {
+          log("查询失败：" + (data.error || res.status));
+          state.busy = false;
+          $("run").disabled = state.rows.length === 0;
+          return;
+        }
+        const progress = data.progress || {};
+        let msg = progress.message || data.status;
+        if (data.status === "queued") {
+          msg = data.position > 0 ? ("排队中，前面还有 " + data.position + " 个任务。") : "排队中，即将开始。";
+        }
+        const count = progress.total ? (" · " + (progress.done || 0) + "/" + progress.total) : "";
+        setProgress("任务 " + jobId + " · " + msg + count);
+        if (msg !== state.lastMessage) {
+          log(msg);
+          state.lastMessage = msg;
+        }
+        if (data.status === "queued" || data.status === "running") {
+          state.pollTimer = setTimeout(() => pollJob(jobId), 2000);
+          return;
+        }
+        (data.results || []).forEach((row) => {
+          log((row.ok ? "完成 " : "失败 ") + (row.name || "") + (row.error ? " / " + row.error : ""));
+        });
+        if (data.error) log(data.error);
+        $("download").disabled = !data.downloadReady;
+        if (data.downloadReady) {
+          setProgress("任务 " + jobId + " 已完成。点「下载本次成品」，文件会保存到浏览器的下载文件夹。");
+          log("成品已打包，可以下载。");
+        } else {
+          setProgress("任务 " + jobId + " 失败。" + (data.error || ""));
+        }
+        state.busy = false;
+        $("run").disabled = state.rows.length === 0;
+      } catch (err) {
+        log("进度查询失败，将重试：" + err);
+        state.pollTimer = setTimeout(() => pollJob(jobId), 3000);
+      }
+    }
+
+    $("download").onclick = async () => {
+      if (!state.jobId || $("download").disabled) return;
+      try {
+        const res = await fetch(api("/api/jobs/" + encodeURIComponent(state.jobId) + "/download"), { headers: authHeaders() });
+        if (res.status === 401) {
+          sessionStorage.removeItem("batchToken");
+          setAuthed(false);
+          log("口令已失效，请重新验证。");
+          return;
+        }
+        if (!res.ok) {
+          log("下载失败：" + res.status);
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "batch-" + state.jobId + ".zip";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        log("已开始下载。请到浏览器的下载文件夹查看压缩包。");
+      } catch (err) {
+        log("下载失败：" + err);
+      }
+    };
+
+    $("run").onclick = async () => {
+      if (!state.file || state.busy) return;
+      state.busy = true;
+      $("run").disabled = true;
+      $("download").disabled = true;
+      stopPoll();
+      log("已提交，正在排队。Illustrator 只在这台电脑运行。");
+      setProgress("正在提交…");
+      try {
+        const fd = new FormData();
+        fd.append("xlsx", state.file, state.file.name);
+        Object.keys(state.photoFiles).forEach((key) => {
+          const file = state.photoFiles[key];
+          if (file) fd.append("photo-" + key, file, file.name);
+        });
+        const res = await fetch(api("/api/generate"), {
+          method: "POST",
+          headers: jobHeaders(),
+          body: fd,
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          log("失败：" + (data.error || "未知错误"));
+          setProgress("提交失败。");
+          state.busy = false;
+          $("run").disabled = state.rows.length === 0;
+          return;
+        }
+        state.jobId = data.jobId;
+        state.lastMessage = "";
+        log("任务 " + data.jobId + " 已排队。");
+        pollJob(data.jobId);
+      } catch (err) {
+        log("请求失败：" + err);
+        setProgress("提交失败。");
+        state.busy = false;
+        $("run").disabled = state.rows.length === 0;
+      }
+    };
+
+    $("tbody").addEventListener("change", (e) => {
+      const input = e.target;
+      if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+      const key = input.getAttribute("data-key");
+      const file = input.files && input.files[0];
+      if (!key || !file) return;
+      state.photoFiles[key] = file;
+      const url = URL.createObjectURL(file);
+      const slot = input.closest(".photo-slot");
+      if (slot) {
+        let img = slot.querySelector("img");
+        if (!img) {
+          img = document.createElement("img");
+          img.className = "avatar";
+          slot.insertBefore(img, slot.firstChild);
+        }
+        img.src = url;
+        const miss = slot.querySelector(".miss");
+        if (miss) miss.remove();
+      }
+      const td = input.closest("td");
+      if (td) td.classList.remove("miss");
+      const parts = key.split("-");
+      const ridx = parseInt(parts[0], 10);
+      const pidx = parseInt(parts[1] || "0", 10);
+      const row = state.rows[ridx];
+      if (row) {
+        if (state.kind === "star") {
+          row.photos = row.photos || [];
+          while (row.photos.length <= pidx) row.photos.push("");
+          row.photos[pidx] = "override";
+          row.photoThumbs = row.photoThumbs || [];
+          while (row.photoThumbs.length <= pidx) row.photoThumbs.push("");
+          row.photoThumbs[pidx] = url;
+          row.photoLabels = row.photoLabels || [];
+          while (row.photoLabels.length <= pidx) row.photoLabels.push("");
+          row.photoLabels[pidx] = "\u9875\u9762\u539f\u56fe";
+        } else {
+          row.photoPath = "override";
+          row.photoThumb = url;
+          row.photoLabel = "\u9875\u9762\u539f\u56fe";
+        }
+      }
+      log("\u5df2\u7528\u539f\u56fe\u66ff\u6362\uff1a" + file.name);
+    });
+    $("login").onclick = login;
+    $("password").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") login();
+    });
+    fetch(api("/api/health")).then((res) => res.json()).then((data) => {
+      if (data && data.edition === "github-local") log("已连上生成服务。生成仍在管理员电脑上的 Illustrator 完成，成品下载到你的电脑。");
+    }).catch(() => {
+      const host = location.hostname || "";
+      const base = String(window.BATCH_API_BASE || "").trim();
+      if (host.endsWith("github.io") && !base) log("页面已打开，但 config.js 还没有隧道地址。请等管理员更新后再按 Ctrl+F5。");
+      else log("没有连上生成服务。若管理员刚更换隧道，请按 Ctrl+F5 强制刷新。");
+    });
+    fetch(api("/api/session"), { headers: authHeaders() }).then((res) => {
+      setAuthed(res.ok);
+      if (res.ok) log("已恢复上次口令。");
+    }).catch(() => setAuthed(false));
+    setKind("card");
+  </script>
+</body>
+</html>
