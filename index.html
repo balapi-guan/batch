@@ -503,16 +503,24 @@ return [row.zhName, row.enName, deskTitleCell(row.title), row.dept, row.outputNa
 
     $("download").onclick = async () => {
       if (!state.jobId || $("download").disabled) return;
+      const button = $("download");
+      const oldLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = "正在下载，请稍等";
+      setProgress("正在下载，请稍等。文件较大时可能需要一两分钟，请不要重复点击。");
+      log("正在下载，请稍等。");
       try {
         const res = await fetch(api("/api/jobs/" + encodeURIComponent(state.jobId) + "/download"), { headers: authHeaders() });
         if (res.status === 401) {
           sessionStorage.removeItem("batchToken");
           setAuthed(false);
           log("口令已失效，请重新验证。");
+          setProgress("口令已失效，请重新验证。");
           return;
         }
         if (!res.ok) {
           log("下载失败：" + res.status);
+          setProgress("下载失败，请再点一次「下载本次成品」。");
           return;
         }
         const blob = await res.blob();
@@ -524,9 +532,14 @@ return [row.zhName, row.enName, deskTitleCell(row.title), row.dept, row.outputNa
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setProgress("下载已开始。请到浏览器的下载文件夹查看压缩包。");
         log("已开始下载。请到浏览器的下载文件夹查看压缩包。");
       } catch (err) {
         log("下载失败：" + err);
+        setProgress("下载失败，请再点一次「下载本次成品」。");
+      } finally {
+        button.disabled = false;
+        button.textContent = oldLabel;
       }
     };
 
